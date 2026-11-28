@@ -40,8 +40,8 @@ else:
         DATABASE_URL,
         pool_pre_ping=True,      # Tests connection liveness before checkout to prevent stale disconnects
         pool_recycle=300,        # Recycle connections every 5 minutes
-        pool_size=10,            # Maintain 10 steady pooled connections
-        max_overflow=20          # Allow up to 20 burst connections during high load
+        pool_size=5,             # Sized safely for Render free-tier PostgreSQL
+        max_overflow=5           # Allow small burst without exhausting DB connection limits
     )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

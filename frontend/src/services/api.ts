@@ -17,7 +17,7 @@ const rawBase = (
   (typeof window !== 'undefined' && window.location.hostname.includes('vercel.app') ? DEFAULT_RENDER_BACKEND : '')
 ).trim();
 
-export const API_BASE = rawBase.endsWith('/') ? rawBase.slice(0, -1) : rawBase;
+export const API_BASE = rawBase.replace(/\/+$/, '').replace(/\/api$/, '');
 
 function getAuthHeaders(extraHeaders: HeadersInit = {}): HeadersInit {
   const token = localStorage.getItem('complainai_token') || localStorage.getItem('resolvex_token');
@@ -71,6 +71,10 @@ async function handleResponse<T>(res: Response): Promise<T> {
     }
     throw new Error(errorDetail);
   }
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error('Backend returned a non-JSON response. Please check that VITE_API_BASE_URL points to the live API server.');
+  }
   return res.json() as Promise<T>;
 }
 
@@ -93,7 +97,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   const timeoutId = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, 7500);
+  }, 60000);
 
   try {
     const res = await fetch(url, {
@@ -113,7 +117,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
       }
       throw err;
     }
-    if (err.name === 'TypeError' && err.message.toLowerCase().includes('fetch')) {
+    if (err.name === 'TypeError') {
       throw new Error(
         'Unable to connect to the backend server. The service may take 30-50s to wake up from idle.'
       );
@@ -333,11 +337,16 @@ export const api = {
   },
 
   // --- Health Check ---
-  async getHealth(): Promise<{ status: string; service?: string; classifier_status?: string }> {
+  async getHealth(): Promise<{ status: string; service?: string; classifier_status?: string; error?: string }> {
     try {
       return await request<{ status: string; service?: string; classifier_status?: string }>('/health');
-    } catch {
-      return { status: 'active', service: 'ComplainAI Campus Portal', classifier_status: 'online' };
+    } catch (err: any) {
+      return {
+        status: 'offline',
+        service: 'ResolveXAI Backend',
+        classifier_status: 'unknown',
+        error: err?.message || 'Backend is unreachable'
+      };
     }
   }
 };

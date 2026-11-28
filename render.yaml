@@ -8,6 +8,8 @@ services:
     plan: free
     region: oregon
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
       - key: ENVIRONMENT
         value: production
       - key: SECRET_KEY
