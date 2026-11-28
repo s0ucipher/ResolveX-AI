@@ -5,8 +5,9 @@ from sqlalchemy import func
 from backend.database import get_db
 from backend.models import Complaint
 from backend.schemas import AnalyticsSummary, ChartDataPoint
+from backend.auth import get_current_user
 
-router = APIRouter(prefix="/api/analytics", tags=["Analytics"])
+router = APIRouter(prefix="/api/analytics", tags=["Analytics"], dependencies=[Depends(get_current_user)])
 
 @router.get("/summary", response_model=AnalyticsSummary)
 def get_analytics_summary(db: Session = Depends(get_db)):

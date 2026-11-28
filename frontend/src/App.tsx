@@ -63,7 +63,7 @@ const ProtectedUserRoute: React.FC<{ children: React.ReactNode }> = ({
           <ShieldAlert className="w-5 h-5" />
         </div>
         <div className="text-xs font-mono font-bold text-slate-600 dark:text-slate-300">
-          Verifying ComplainAI authentication...
+          Verifying ResolveXAI authentication...
         </div>
       </div>
     );
@@ -76,7 +76,7 @@ const ProtectedUserRoute: React.FC<{ children: React.ReactNode }> = ({
         state={{
           from: location.pathname + location.search,
           message:
-            'Please sign in or create an account to access ComplainAI features.',
+            'Please sign in or create an account to access ResolveXAI features.',
         }}
         replace
       />

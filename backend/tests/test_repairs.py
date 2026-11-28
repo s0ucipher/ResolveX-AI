@@ -268,14 +268,14 @@ def test_finding_10_reopened_ticket_clears_resolved_at_and_updates_counts(seeded
     assert r1.status_code == 200
     assert r1.json()["resolved_at"] is not None
 
-    before_reopen_open = seeded_client.get("/api/analytics/summary").json()["open_complaints"]
+    before_reopen_open = seeded_client.get("/api/analytics/summary", headers=admin_hdrs).json()["open_complaints"]
     reopened = seeded_client.patch(f"/api/admin/complaints/{pid}/status", json={
         "status": "Reopened", "note": "Leak returned after 2 hours"
     }, headers=admin_hdrs)
     assert reopened.status_code == 200
     assert reopened.json()["status"] == "Reopened"
     assert reopened.json()["resolved_at"] is None
-    after_reopen_open = seeded_client.get("/api/analytics/summary").json()["open_complaints"]
+    after_reopen_open = seeded_client.get("/api/analytics/summary", headers=admin_hdrs).json()["open_complaints"]
     assert after_reopen_open == before_reopen_open + 1
 
     seeded_client.patch(f"/api/admin/complaints/{pid}/status", json={"status": "In Progress", "note": "Replacing valve"}, headers=admin_hdrs)

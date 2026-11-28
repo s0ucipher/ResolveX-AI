@@ -260,20 +260,22 @@ def test_admin_status_transitions_and_override():
     assert any("Civil Infrastructure" in n for n in notes)
 
 def test_analytics_endpoints():
-    res = client.get("/api/analytics/summary")
+    admin_token = get_auth_token("admin@complainai.ai", "Admin@ComplainAI2026!")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    res = client.get("/api/analytics/summary", headers=headers)
     assert res.status_code == 200
     summary = res.json()
     assert summary["total_complaints"] > 0
     assert "open_complaints" in summary
 
-    cats = client.get("/api/analytics/categories")
+    cats = client.get("/api/analytics/categories", headers=headers)
     assert cats.status_code == 200
     assert len(cats.json()) > 0
 
-    stats = client.get("/api/analytics/statuses")
+    stats = client.get("/api/analytics/statuses", headers=headers)
     assert stats.status_code == 200
 
-    prios = client.get("/api/analytics/priorities")
+    prios = client.get("/api/analytics/priorities", headers=headers)
     assert prios.status_code == 200
 
 def test_auto_category_classification_and_immediate_dashboard_listing():
