@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import User
 from backend.schemas import TokenData
-from backend.firebase_auth import verify_firebase_token
 
 _env_path = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=_env_path)
@@ -86,62 +85,7 @@ def get_current_user_optional(
     if token_str.lower().startswith("bearer "):
         token_str = token_str[7:].strip()
 
-    # 1. Primary verification: Firebase Admin SDK
-    firebase_decoded = verify_firebase_token(token_str)
-    if firebase_decoded:
-        uid = firebase_decoded.get("uid") or firebase_decoded.get("sub")
-        email = (firebase_decoded.get("email") or "").strip().lower()
-        name = firebase_decoded.get("name") or (email.split("@")[0] if email else "User")
-        # Only trust server-set Firebase custom admin claim or configured ADMIN_EMAILS allowlist
-        is_admin = (firebase_decoded.get("admin") is True) or (bool(email) and email in ADMIN_EMAILS)
-
-        # Lookup existing user by firebase_uid or email
-        user = None
-        if uid:
-            user = db.query(User).filter(User.firebase_uid == uid).first()
-        if not user and email:
-            user = db.query(User).filter(User.email == email).first()
-
-        if user:
-            # Prevent binding a different Firebase UID to an existing account
-            if uid and user.firebase_uid and user.firebase_uid != uid:
-                logger.warning("Firebase UID mismatch for existing account %s", email)
-                return None
-
-            # Sync user profile attributes
-            changed = False
-            if uid and not user.firebase_uid:
-                user.firebase_uid = uid
-                changed = True
-            if name and not user.name:
-                user.name = name
-                changed = True
-            if is_admin and user.role != "admin":
-                user.role = "admin"
-                changed = True
-
-            if changed:
-                db.commit()
-                db.refresh(user)
-
-            return user if user.is_active else None
-        else:
-            # Create user profile linked to Firebase UID
-            role = "admin" if is_admin else "user"
-            new_user = User(
-                name=name or "ComplainAI User",
-                email=email or f"user_{uid[:10]}@complainai.firebase",
-                firebase_uid=uid,
-                password_hash="firebase_managed",
-                role=role,
-                is_active=True
-            )
-            db.add(new_user)
-            db.commit()
-            db.refresh(new_user)
-            return new_user
-
-    # 2. Fallback verification: Local JWT (for backward compatibility & unit testing)
+    # Verify signed local JWT token
     try:
         payload = jwt.decode(token_str, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = payload.get("sub")
