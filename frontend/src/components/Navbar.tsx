@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   useEffect(() => {
     setOpen(false);
@@ -35,19 +35,43 @@ export function Navbar() {
         >
           {theme === 'dark' ? <Sun /> : <Moon />}
         </button>
-        <Link
-          className="nav-signin"
-          to={user ? (isAdmin ? '/admin' : '/dashboard') : '/login'}
-        >
-          {user ? 'Dashboard' : 'Sign in'}
-        </Link>
-        <Link
-          className="button button-light nav-cta"
-          to={user ? '/submit' : '/register'}
-        >
-          {user ? 'New report' : 'Get started'}
-          <ArrowUpRight />
-        </Link>
+        {user ? (
+          <>
+            <Link
+              className="nav-signin"
+              to={isAdmin ? '/admin' : '/dashboard'}
+            >
+              {isAdmin ? 'Admin Console' : 'Dashboard'}
+            </Link>
+            <button
+              type="button"
+              className="nav-signin"
+              onClick={logout}
+            >
+              Sign out
+            </button>
+            <Link
+              className="button button-light nav-cta"
+              to="/submit"
+            >
+              New report
+              <ArrowUpRight />
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link className="nav-signin" to="/login">
+              Student Login
+            </Link>
+            <Link className="nav-signin" to="/admin/login">
+              Admin Login
+            </Link>
+            <Link className="button button-light nav-cta" to="/register">
+              Create account
+              <ArrowUpRight />
+            </Link>
+          </>
+        )}
         <button
           className="icon-button mobile-menu-toggle"
           aria-expanded={open}
